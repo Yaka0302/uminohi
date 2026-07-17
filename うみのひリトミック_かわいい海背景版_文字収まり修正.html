@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>うみのひりとみっく</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"Yu Gothic","Hiragino Kaku Gothic ProN",sans-serif;background:linear-gradient(#bfefff 0%,#7bd5f6 42%,#2d9ee8 70%,#0877ba 100%)}
+#app{position:relative;width:100vw;height:100vh}
+#cameraWrap{position:absolute;inset:0;z-index:0;background:#123}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#shade{
+position:absolute;inset:0;z-index:1;
+background:
+radial-gradient(circle at 20% 20%,rgba(255,255,255,.10) 0 6px,transparent 7px),
+radial-gradient(circle at 80% 30%,rgba(255,255,255,.08) 0 5px,transparent 6px),
+linear-gradient(rgba(0,40,90,.12),rgba(0,40,90,.28));
+}
+#shade::before{
+content:"🐚　🐠　🪸　🌊";
+position:absolute;
+inset:0;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:min(14vw,90px);
+opacity:.08;
+letter-spacing:18px;
+}
+.screen{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,760px);height:min(92vh,820px);min-height:0;padding:clamp(12px,2.2vh,22px);text-align:center;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);border:5px solid rgba(255,255,255,.95);border-radius:34px;box-shadow:0 14px 36px rgba(0,85,130,.28),inset 0 0 0 3px rgba(160,225,255,.45);display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden}
+.hidden{display:none!important}
+h1{font-size:clamp(34px,6.8vh,64px);line-height:1.35;margin:clamp(2px,1vh,8px) 0;color:#064663}
+h2{font-size:clamp(28px,5.8vh,54px);line-height:1.25;margin:clamp(2px,1vh,8px) 0;color:#064663}
+p{font-size:clamp(18px,3.5vh,31px);line-height:1.35;margin:clamp(2px,.8vh,8px) 0}
+.emoji{font-size:clamp(58px,12vh,118px);line-height:1;animation:float 2.3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-14px)}}
+.buttons{display:flex;gap:clamp(8px,1.5vw,14px);flex-wrap:wrap;justify-content:center;margin-top:clamp(6px,1.2vh,14px)}
+button{border:0;border-radius:22px;padding:clamp(12px,1.8vh,17px) clamp(20px,2.5vw,26px);font-size:clamp(21px,3.8vh,32px);font-weight:bold;cursor:pointer;box-shadow:0 7px 0 rgba(0,0,0,.14)}
+button:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.14)}
+.normal{background:#2f80ed;color:#fff}.slow{background:#55b96b;color:#fff}.small{background:#e7f4ff;color:#134}
+#shells{position:absolute;z-index:5;left:14px;top:14px;background:rgba(255,255,255,.9);border-radius:18px;padding:8px 14px;font-size:24px;font-weight:bold}
+#progress{width:100%;max-width:540px;height:20px;background:#d8edf2;border-radius:999px;overflow:hidden;margin:14px 0}
+#bar{height:100%;width:0;background:#36c989;transition:.18s}
+#status{background:#e7f8ff;border-radius:18px;padding:12px 18px;font-size:clamp(19px,4vw,29px);font-weight:bold;min-width:75%}
+#permission{background:#fff3cd;border:3px solid #ffd166;border-radius:18px;padding:clamp(8px,1.3vh,12px) 18px;font-weight:bold}
+#modeLabel{position:absolute;right:14px;top:14px;z-index:5;background:rgba(255,255,255,.9);padding:8px 14px;border-radius:18px;font-size:20px;font-weight:bold}
+@media(max-width:600px){.screen{width:95vw;height:94vh;padding:12px;border-width:4px}#shells,#modeLabel{font-size:17px}}
+@media(max-height:760px){.screen{height:96vh;padding:10px}.emoji{font-size:clamp(50px,10vh,86px)}h1{font-size:clamp(32px,6vh,52px)}p{font-size:clamp(17px,3.1vh,25px)}button{font-size:clamp(20px,3.5vh,28px);padding:10px 22px}}
+
+#oceanBg{position:absolute;inset:0;z-index:0;overflow:hidden;background:
+ radial-gradient(circle at 15% 18%,rgba(255,255,255,.95) 0 7px,transparent 8px),
+ radial-gradient(circle at 78% 24%,rgba(255,255,255,.75) 0 5px,transparent 6px),
+ radial-gradient(circle at 38% 70%,rgba(255,255,255,.55) 0 4px,transparent 5px),
+ linear-gradient(#c9f4ff 0%,#8be0fa 38%,#43b8ef 68%,#1182c5 100%);}
+#oceanBg::before{content:"";position:absolute;left:-8%;right:-8%;bottom:-2%;height:23%;background:
+ radial-gradient(ellipse at 12% 70%,#fff2cc 0 18%,transparent 19%),
+ radial-gradient(ellipse at 48% 82%,#f8dda7 0 24%,transparent 25%),
+ radial-gradient(ellipse at 85% 75%,#ffe8b8 0 22%,transparent 23%),
+ linear-gradient(#ffe7b3,#f4ce8c);border-radius:50% 50% 0 0/22% 22% 0 0;box-shadow:0 -10px 24px rgba(255,255,255,.35)}
+#oceanBg::after{content:"🐠　🪼　🐟　🫧　🐚　⭐　🦀";position:absolute;left:0;right:0;bottom:4%;font-size:clamp(28px,5vw,58px);letter-spacing:clamp(10px,3vw,36px);text-align:center;filter:drop-shadow(0 5px 5px rgba(0,80,120,.2));animation:seaFloat 4.5s ease-in-out infinite}
+@keyframes seaFloat{50%{transform:translateY(-10px)}}
+.bubble{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.72);background:rgba(255,255,255,.14);box-shadow:inset 0 0 10px rgba(255,255,255,.5);animation:bubbleUp linear infinite}
+.b1{width:18px;height:18px;left:10%;bottom:-30px;animation-duration:7s}.b2{width:28px;height:28px;left:26%;bottom:-35px;animation-duration:10s;animation-delay:1s}.b3{width:14px;height:14px;left:62%;bottom:-25px;animation-duration:8s;animation-delay:2s}.b4{width:34px;height:34px;left:83%;bottom:-40px;animation-duration:11s;animation-delay:.5s}.b5{width:20px;height:20px;left:48%;bottom:-30px;animation-duration:9s;animation-delay:3s}
+@keyframes bubbleUp{0%{transform:translateY(0) scale(.8);opacity:0}15%{opacity:1}100%{transform:translateY(-115vh) translateX(25px) scale(1.15);opacity:0}}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="oceanBg">
+    <span class="bubble b1"></span><span class="bubble b2"></span><span class="bubble b3"></span><span class="bubble b4"></span><span class="bubble b5"></span>
+  </div>
+  <div id="cameraWrap" class="hidden">
+    <video id="video" autoplay muted playsinline></video>
+    <canvas id="overlay"></canvas>
+    <div id="shade"></div>
+  </div>
+
+  <div id="shells">🐚 0</div>
+  <div id="modeLabel" class="hidden"></div>
+
+  <section id="startScreen" class="screen" style="background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(234,249,255,.90));">
+    <div class="emoji">🌊</div>
+    <h1>うみのひ<br>りとみっく</h1>
+    <p id="permission">かめらを きょかしてね</p>
+    <p>あそびかたを えらんでね</p>
+    <div class="buttons">
+      <button class="normal" onclick="chooseMode('normal')">つうじょう</button>
+      <button class="slow" onclick="chooseMode('slow')">ゆっくり</button>
+    </div>
+    <p>ぼたんを おすと<br>かめらの かくにんが でるよ</p>
+  </section>
+
+  <section id="playScreen" class="screen hidden">
+    <div id="stageEmoji" class="emoji">🚢</div>
+    <h2 id="stageTitle"></h2>
+    <p id="instruction"></p>
+    <div id="progress"><div id="bar"></div></div>
+    <div id="status">うごいてみよう</div>
+    <div class="buttons"><button class="small" onclick="restart()">さいしょへ</button></div>
+  </section>
+
+  <section id="endScreen" class="screen hidden">
+    <div class="emoji">🌈🐬</div>
+    <h2>おしまい</h2>
+    <p>ありがとう！</p>
+    <p>うみを たいせつに しよう</p>
+    <p id="finalShells"></p>
+    <div class="buttons"><button class="normal" onclick="restart()">もういちど</button></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script>
+const stages=[
+ {title:"ふねで しゅっぱつ",emoji:"🚢",text:"そのばで あるこう",type:"move"},
+ {title:"なみが きた",emoji:"🌊",text:"からだを ゆらゆら",type:"sway"},
+ {title:"いるかに なろう",emoji:"🐬",text:"ぴょんと じゃんぷ",type:"jump"},
+ {title:"かにさん あるき",emoji:"🦀",text:"よこに うごこう",type:"side"},
+ {title:"くらげ ふわふわ",emoji:"🪼",text:"てを ふわふわ うごかそう",type:"hands"},
+ {title:"さめが きた",emoji:"🦈",text:"しゃがんで かくれよう",type:"squat"},
+ {title:"たからもの さがし",emoji:"🐚",text:"てを のばして みつけよう",type:"reach"},
+ {title:"うみを たいせつに",emoji:"🧹",text:"うみに おちている ごみを やさしく ひろおう",type:"cleanup"},
+ {title:"きれいな うみ",emoji:"🐠",text:"ばんざい しよう",type:"handsup"}
+];
+
+const stageMusic=[
+ {notes:[261.63,329.63,392,523.25],bass:[130.81,146.83],beat:620,type:"triangle"},
+ {notes:[392,349.23,329.63,293.66],bass:[196,174.61],beat:760,type:"sine"},
+ {notes:[523.25,659.25,783.99,659.25],bass:[261.63,329.63],beat:500,type:"sine"},
+ {notes:[293.66,293.66,349.23,293.66],bass:[146.83,174.61],beat:450,type:"square"},
+ {notes:[440,523.25,659.25,523.25],bass:[220,261.63],beat:840,type:"sine"},
+ {notes:[196,185,174.61,164.81],bass:[98,87.31],beat:600,type:"sawtooth"},
+ {notes:[329.63,392,493.88,659.25],bass:[164.81,196],beat:680,type:"triangle"},
+ {notes:[261.63,293.66,329.63,392],bass:[130.81,146.83],beat:560,type:"triangle"},
+ {notes:[523.25,659.25,783.99,1046.5],bass:[261.63,392],beat:580,type:"sine"}
+];
+
+let mode="normal",stageIndex=0,score=0,progress=0;
+let pose,camera,detecting=false,lastCenter=null,lastHipY=null,lastTime=0,squatStep=0,autoTimer=null;
+let musicCtx=null,musicGain=null,musicTimer=null,musicStep=0;
+
+const video=document.getElementById("video");
+const overlay=document.getElementById("overlay");
+const ctx=overlay.getContext("2d");
+
+async function chooseMode(m){
+ mode=m;
+ document.getElementById("permission").textContent="かめらを きょかしてね";
+ try{
+   await startCamera();
+ }catch(e){
+   document.getElementById("permission").textContent="かめらを きょかして もういちど おしてね";
+   return;
+ }
+ document.getElementById("startScreen").classList.add("hidden");
+ document.getElementById("playScreen").classList.remove("hidden");
+ document.getElementById("cameraWrap").classList.remove("hidden");
+ document.getElementById("modeLabel").classList.remove("hidden");
+ document.getElementById("modeLabel").textContent=mode==="slow"?"ゆっくり":"つうじょう";
+ startBgm();
+ loadStage();
+}
+
+function loadStage(){
+ clearTimeout(autoTimer);
+ progress=0;lastCenter=null;lastHipY=null;squatStep=0;
+ const s={...stages[stageIndex]};
+  if(mode==="slow" && stageIndex===5){
+    s.title="かめさんと こんにちは";
+    s.emoji="🐢";
+    s.text="てを ふって あいさつ しよう";
+  }
+ document.getElementById("stageTitle").textContent=s.title;
+ document.getElementById("stageEmoji").textContent=s.emoji;
+ document.getElementById("instruction").textContent=s.text;
+ document.getElementById("bar").style.width="0%";
+ document.getElementById("status").textContent="うごいてみよう";
+ if(musicCtx)changeStageBgm();
+}
+
+function addProgress(amount){
+ if(progress>=100)return;
+ progress=Math.min(100,progress+amount);
+ document.getElementById("bar").style.width=progress+"%";
+ if(progress>=100){
+   score++;
+   document.getElementById("shells").textContent="🐚 "+score;
+   document.getElementById("status").textContent="そのちょうし！";
+   chime();
+   autoTimer=setTimeout(nextStage,mode==="slow"?2400:1600);
+ }
+}
+
+function nextStage(){
+ stageIndex++;
+ if(stageIndex>=stages.length){
+   stopBgm();
+   document.getElementById("playScreen").classList.add("hidden");
+   document.getElementById("endScreen").classList.remove("hidden");
+   document.getElementById("finalShells").textContent="かいがらが "+score+"こ あつまったよ";
+   playEnding();
+   return;
+ }
+ loadStage();
+}
+
+function restart(){
+ clearTimeout(autoTimer);stopBgm();
+ stageIndex=0;score=0;progress=0;
+ document.getElementById("shells").textContent="🐚 0";
+ document.getElementById("modeLabel").classList.add("hidden");
+ document.getElementById("startScreen").classList.remove("hidden");
+ document.getElementById("playScreen").classList.add("hidden");
+ document.getElementById("endScreen").classList.add("hidden");
+ document.getElementById("cameraWrap").classList.add("hidden");
+}
+
+async function startCamera(){
+ if(detecting)return true;
+ pose=new Pose({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`});
+ pose.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.45,minTrackingConfidence:.45});
+ pose.onResults(onResults);
+ camera=new Camera(video,{onFrame:async()=>{await pose.send({image:video})},width:640,height:480});
+ await camera.start();
+ detecting=true;
+ return true;
+}
+
+function avg(a,b){return(a+b)/2}
+function onResults(results){
+ overlay.width=video.videoWidth||640;overlay.height=video.videoHeight||480;
+ ctx.clearRect(0,0,overlay.width,overlay.height);
+ const lm=results.poseLandmarks;
+ if(!lm){document.getElementById("status").textContent="からだが みえるように してね";return}
+ const ls=lm[11],rs=lm[12],lw=lm[15],rw=lm[16],lh=lm[23],rh=lm[24],lk=lm[25],rk=lm[26];
+ const centerX=avg(lh.x,rh.x),hipY=avg(lh.y,rh.y),shoulderY=avg(ls.y,rs.y),wristY=avg(lw.y,rw.y);
+ const now=performance.now(),sensitivity=mode==="slow"?.58:.78,step=mode==="slow"?4.2:5.2;
+ let ok=false,type=stages[stageIndex].type;
+ if(lastCenter!==null&&lastHipY!==null){
+   const dx=Math.abs(centerX-lastCenter),dy=Math.abs(hipY-lastHipY);
+   const armsWide=Math.abs(lw.x-rw.x)>.28;
+   const oneArmReach=lw.x<.25||lw.x>.75||rw.x<.25||rw.x>.75;
+   const handsUp=lw.y<ls.y&&rw.y<rs.y;
+   const low=hipY>.58||avg(lk.y,rk.y)>.68;
+   if(type==="move")ok=dx+dy>.007*sensitivity;
+   if(type==="sway")ok=dx>.008*sensitivity;
+   if(type==="jump")ok=dy>.010*sensitivity&&hipY<lastHipY;
+   if(type==="side")ok=dx>.010*sensitivity;
+   if(type==="hands")ok=(armsWide||Math.abs(wristY-shoulderY)>.018);
+   if(type==="squat"){ if(mode==="slow" && stageIndex===5){ ok=handsUp || armsWide; } else { ok=low; }}
+   if(type==="reach")ok=oneArmReach||handsUp;
+   if(type==="cleanup"){
+      if(mode==="slow"){
+        ok = low || oneArmReach || handsUp;
+      }else{
+        if(low)squatStep=1;
+        if(squatStep===1 && (!low || oneArmReach || handsUp)){ok=true;squatStep=0;}
+      }
+    }
+   if(type==="handsup")ok=handsUp;
+ }
+ if(ok&&now-lastTime>260){
+   addProgress(step);lastTime=now;
+   if(progress<100)if(stageIndex===7){
+      document.getElementById("status").textContent="そのちょうし！";
+    }else{
+      document.getElementById("status").textContent="そのちょうし！";
+    }
+ }
+ lastCenter=centerX;lastHipY=hipY;
+}
+
+function playTone(freq,start,duration,volume=.03,type="sine"){
+ if(!musicCtx||!musicGain)return;
+ const o=musicCtx.createOscillator(),g=musicCtx.createGain();
+ o.type=type;o.frequency.value=freq;
+ g.gain.setValueAtTime(.0001,start);
+ g.gain.exponentialRampToValueAtTime(volume,start+.03);
+ g.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ o.connect(g);g.connect(musicGain);o.start(start);o.stop(start+duration+.05);
+}
+function startBgm(){
+ stopBgm();
+ musicCtx=new(window.AudioContext||window.webkitAudioContext)();
+ musicGain=musicCtx.createGain();musicGain.gain.value=.42;musicGain.connect(musicCtx.destination);
+ changeStageBgm();
+}
+function changeStageBgm(){
+ if(musicTimer)clearInterval(musicTimer);
+ musicStep=0;
+ const cfg=stageMusic[stageIndex]||stageMusic[0];
+ const beat=mode==="slow"?Math.round(cfg.beat*1.35):cfg.beat;
+ const loop=()=>{
+   if(!musicCtx)return;
+   const now=musicCtx.currentTime+.04,note=cfg.notes[musicStep%cfg.notes.length],bass=cfg.bass[musicStep%cfg.bass.length];
+   playTone(note,now,beat/1000*.82,.025,cfg.type);
+   playTone(bass,now,beat/1000*.95,.012,"triangle");
+   if(stageIndex===1||stageIndex===4)playTone(note*2,now+.18,beat/1000*.28,.008,"sine");
+   if(stageIndex===5)playTone(note/2,now+.08,beat/1000*.5,.01,"sawtooth");
+   musicStep++;
+ };
+ loop();musicTimer=setInterval(loop,beat);
+}
+function stopBgm(){
+ if(musicTimer){clearInterval(musicTimer);musicTimer=null}
+ if(musicCtx){try{musicCtx.close()}catch(e){}musicCtx=null;musicGain=null}
+}
+function chime(){
+ try{
+   const ac=new(window.AudioContext||window.webkitAudioContext)();
+   [660,880].forEach((f,i)=>{
+     const o=ac.createOscillator(),g=ac.createGain();
+     o.frequency.value=f;o.type="sine";
+     g.gain.setValueAtTime(.08,ac.currentTime+i*.16);
+     g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.16+.18);
+     o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.16);o.stop(ac.currentTime+i*.16+.2);
+   });
+   setTimeout(()=>ac.close(),800);
+ }catch(e){}
+}
+function playEnding(){
+ try{
+   const ac=new(window.AudioContext||window.webkitAudioContext)();
+   [523.25,659.25,783.99,1046.5].forEach((f,i)=>{
+     const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type="sine";
+     g.gain.setValueAtTime(.0001,ac.currentTime+i*.28);
+     g.gain.exponentialRampToValueAtTime(.06,ac.currentTime+i*.28+.03);
+     g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+i*.28+.6);
+     o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.28);o.stop(ac.currentTime+i*.28+.65);
+   });
+   setTimeout(()=>ac.close(),2200);
+ }catch(e){}
+}
+</script>
+</body>
+</html>
